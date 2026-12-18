@@ -3,6 +3,7 @@
 # which has the full JDK (javac, jar) and curl.
 #   <out>/bc-fips/<artifact>.jar            jars from jars.txt (no version in the name)
 #   <out>/fips-checker/fips-checker-agent.jar
+#   <out>/cacerts/cacerts-bcfks             the JDK CA bundle converted to a BCFKS trust store
 set -eu
 
 SRC=$(cd "$(dirname "$0")" && pwd)
@@ -24,3 +25,15 @@ javac --release 21 -cp "$OUT/bc-fips/bc-fips.jar" -d "$classes" \
   $(find "$SRC/fips-checker-agent" -name '*.java')
 jar --create --file "$OUT/fips-checker/fips-checker-agent.jar" \
   --manifest "$SRC/fips-checker-agent/MANIFEST.MF" -C "$classes" .
+
+# Trust store: convert the JDK CA bundle (JKS) to BCFKS so a FIPS JVM can use it.
+# The CA bundle is public, so the password is a fixed, non-secret value; it only has to
+# match -Djavax.net.ssl.trustStorePassword in the JVM options.
+TRUSTSTORE_PWD=changeit
+mkdir -p "$OUT/cacerts"
+rm -f "$OUT/cacerts/cacerts-bcfks"
+keytool -importkeystore -noprompt \
+  -srckeystore "$JAVA_HOME/lib/security/cacerts" -srcstoretype JKS -srcstorepass changeit \
+  -destkeystore "$OUT/cacerts/cacerts-bcfks" -deststoretype BCFKS -deststorepass "$TRUSTSTORE_PWD" \
+  -providerclass org.bouncycastle.jcajce.provider.BouncyCastleFipsProvider \
+  -providerpath "$OUT/bc-fips/bc-fips.jar" -providername BCFIPS
