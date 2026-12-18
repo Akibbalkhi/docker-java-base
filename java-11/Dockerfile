@@ -72,6 +72,12 @@ jdk.zipfs\
 # 7BA62FEC... is one of the fingerprints added by the 2026-10-21 out-of-cycle release.
 RUN grep -q 7BA62FEC54E9D040556FCA70A6A88F03761C178FA1F7CB8390A73076849F55A2 /jre/lib/security/blocked.certs
 
+# FIPS jars and fips-checker agent; see fips/ (jars.txt pins the jars)
+FROM jre AS fips
+COPY fips/jars.txt fips/build.sh /src/fips/
+COPY fips/fips-checker-agent /src/fips/fips-checker-agent
+RUN /src/fips/build.sh /fips
+
 # Extract java SSL certs
 FROM gcr.io/distroless/java-base-debian13:debug AS ssl
 
@@ -116,5 +122,10 @@ RUN ln -s /usr/lib/jvm/zulu-11-slim/bin/jfr /usr/bin/jfr
 
 # set JAVA_HOME
 ENV JAVA_HOME=/usr/lib/jvm/zulu-11-slim
+
+# FIPS support: Bouncy Castle FIPS, fips-checker agent and FIPS security config
+RUN ln -s /usr/lib/jvm/zulu-11-slim/bin/keytool /usr/bin/keytool
+COPY --from=fips /fips/ /usr/share/java/
+COPY fips/java.policy.fips fips/java.security.fips $JAVA_HOME/conf/security/
 
 ENTRYPOINT ["/usr/bin/java", "-jar"]

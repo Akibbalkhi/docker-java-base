@@ -1,0 +1,5 @@
+Premain-Class: ai.traceable.fips.FipsAgent
+Agent-Class: ai.traceable.fips.FipsAgent
+Can-Redefine-Classes: false
+Can-Retransform-Classes: false
+Can-Set-Native-Method-Prefix: false
