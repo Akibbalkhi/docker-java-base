@@ -48,6 +48,10 @@ jobs:
           tags: hypertrace/java-build:${{ matrix.java-major-version}}
           load: true
 
+      - name: FIPS smoke test java-${{ matrix.java-major-version}}
+        if: matrix.java-major-version == 21
+        run: sh java-21/fips/smoke-test.sh hypertrace/java-build:21
+
       - name: Scan java-${{ matrix.java-major-version}} image
         uses: hypertrace/github-actions/trivy-image-scan@main
         with:
